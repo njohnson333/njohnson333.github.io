@@ -1,0 +1,30 @@
+.intro{display:grid;grid-template-columns:1fr 30%;gap:5%;align-items:center}
+.intro p{margin:14px 0 0}
+.skills,.actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.skills span{font:12px/1.5 ui-monospace,monospace;color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:4px;padding:3px 8px}
+.cover img{display:block;width:100%;aspect-ratio:1.42;object-fit:cover;border-radius:7px}
+#hyperthermia .cover img{object-position:top;aspect-ratio:1.27}
+.cover:hover img{filter:brightness(1.08)}
+.actions{gap:10px 24px;margin:18px 0 12px}
+.actions button,.doc{color:var(--accent);font-size:15px;font-weight:600;text-decoration:none;line-height:2}
+.actions button:after{content:' ＋'}
+.actions button[aria-expanded=true]:after{content:' −'}
+.actions button:hover,.doc:hover{text-decoration:underline}
+.more{padding-bottom:18px}
+.figs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:14px}
+.figs img{display:block;width:100%;aspect-ratio:1.45;object-fit:contain;background:white;border-radius:6px;margin-bottom:6px}
+#reader[open]{display:grid;height:94dvh;grid-template-rows:auto minmax(0,1fr) auto;padding:6px 10px;max-height:96dvh}
+#reader header,#reader footer{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px}
+#reader header strong{margin-right:auto}
+#reader article{overflow:auto;background:#212121;overscroll-behavior:contain}
+#reader img{margin:auto;max-height:none;max-width:none}
+#reader button:disabled{opacity:.3}
+.timeline h2{margin-bottom:28px}
+.timeline article{display:grid;grid-template-columns:185px 1fr;gap:20px}
+.timeline time{color:var(--accent);font:14px/2 ui-monospace,monospace}
+.timeline article div{position:relative;border-left:1px solid var(--line);padding:0 0 22px 28px}
+.timeline article div:before{content:'';position:absolute;left:-5px;top:9px;border-radius:50%;background:var(--accent);width:9px;height:9px}
+.timeline h3{margin:0 0 6px;font-size:1.85rem}
+.timeline strong{font-size:15px}
+.timeline p{margin:10px 0}
+@media(max-width:650px){.intro,.timeline article,.figs{grid-template-columns:1fr;gap:10px}.cover{grid-row:1;margin-bottom:8px}.cover img,#hyperthermia .cover img{aspect-ratio:2.1}.timeline article div{padding-left:18px}.timeline time{margin-top:8px}#reader footer{gap:1px}#reader button{width:36px;font-size:19px}.actions{column-gap:13px}.actions button,.doc{font-size:14px}}
