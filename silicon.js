@@ -1,85 +1,87 @@
-// Illustrative chip floorplan. The traces and timing are conceptual.
+// The exposed die is the registration reference. Motion is illustrative,
+// not a netlist, an inference about buried layers or a timing simulation.
 function makeCutaway(canvas,art){
- const ctx=canvas.getContext('2d'),layer=document.createElement('canvas');
- layer.width=1536;layer.height=1024;
- const g=layer.getContext('2d'), signals=[];
- const project=[.71,.5,-.71,.5,768,455];
- const rect=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)};
- function line(path,w,color){g.lineWidth=w;g.strokeStyle=color;g.stroke(path)}
- function via(x,y,r=6){
-  for(const [size,color] of [[1.18,'#0b0905'],[1,'#ac6933'],[.8,'#ffe1a1'],[.53,'#754420'],[.36,'#14120c']]){
-   g.beginPath();g.arc(x,y,r*size,0,2*Math.PI);g.fillStyle=color;g.fill();
-  }
+ const ctx=canvas.getContext('2d'), size=canvas.width;
+ function surface(w,h){
+  const c=document.createElement('canvas');
+  c.width=w;c.height=h;
+  return c.getContext('2d');
  }
- function trace(points,w,live=false){
-  const p=new Path2D();p.moveTo(...points[0]);for(const pair of points.slice(1))p.lineTo(...pair);
-  line(p,w+4,'#080808');line(p,w,'#96603b');line(p,w*.6,'#ffd891');
-  if(live)signals.push(p);
+ const pulse=surface(size,size), routes=[];
+ // Coordinates relative to the die detail crop, origin (280,100).
+ function route(d){routes.push(new Path2D(d))}
+ // Each turn follows the octagonal metal bands in the source image.
+ function winding(x,y,w,h){
+  let d='';
+  for(let n=0;n<8;n++,w-=11.65,h-=9){
+   const a=w*.41,b=h*.41;
+   d+='M'+[x-a,y-h]+'L'+[x+a,y-h,x+w,y-b,x+w,y+b,x+a,y+h,x-a,y+h,x-w,y+b,x-w,y-b]+'Z';
+  }
+  route(d);
  }
- function build(){
-  g.fillStyle='#101010';g.fillRect(0,0,1536,1024);
-  g.globalAlpha=.47;g.drawImage(art,0,0);g.globalAlpha=1;
-  g.setTransform(...project);g.lineJoin='round';
-  for(const [r,color] of [[440,'#795633'],[436,'#282723'],[420,'#151514'],[340,'#97805c'],[336,'#111110'],[281,'#97612e'],[275,'#29251c']])rect(-r,-r,r*2,r*2,color);
-  for(let i=-420;i<=420;i+=12){rect(-420,i,840,1,'#fff8e613');rect(i,-420,1,840,'#fff8e613')}
-  // Four banks of package contacts fan inward to the die.
-  for(let side=0;side<4;side++){
-   g.save();g.rotate(side*Math.PI/2);
-   for(let n=-8;n<=8;n++){
-    const x=n*48,y=n*29;
-    trace([[x,-439],[x,-406],[y,-319],[y,-256]],8);
-    rect(x-14,-430,28,27,'#925923');rect(x-12,-429,24,22,'#ffd794');
-    via(x,-417,8);via(y,-307,7);via(y,-256);
-   }
-   g.restore();
+ winding(310,410,108,79.5);
+ winding(618,249,108,79);
+ [
+  'M307 324V284 M307 302H354L366 312V325',
+  'M374 319L444 372V451L385 495V555L398 569H457V619',
+  'M389 326L402 316V295 M402 315H416 M443 371H469V400H580',
+  'M483 277V219L463 204 M499 308V349H614V385H630',
+  'M614 336V402 M623 421H525V564 M516 421H481V483',
+  'M176 358V390H195 M429 502H506 M418 526H502',
+  'M538 452H657 M402 212L440 236 M693 352L746 392',
+  'M320 248L380 294 M366 207L446 266 M398 187L475 129',
+  'M678 343L725 308L792 357',
+  'M109 274Q141 264 158 325 M187 219Q224 209 238 264',
+  'M264 165Q301 153 323 207 M347 105Q385 101 391 159',
+  'M423 53Q453 47 460 116 M539 48Q515 44 506 109',
+  'M629 112Q596 98 573 151 M801 235Q777 230 756 297',
+  'M858 274Q822 260 797 326 M923 325Q873 306 832 359',
+  'M25 386Q68 332 121 376 M91 435Q119 395 155 408',
+  'M174 503Q199 463 232 482 M252 559Q278 518 305 530',
+  'M325 611Q350 575 376 586 M493 627Q529 628 552 675',
+  'M566 569Q603 565 628 616 M636 512Q672 505 698 550',
+  'M702 467Q746 460 773 500 M765 416Q807 409 838 451',
+  'M830 369Q881 345 920 387'
+ ].forEach(route);
+ let mask;
+ function prepare(){
+  // Extract metal once so light cannot cross dark gaps between turns.
+  mask=surface(1536,1024);
+  mask.drawImage(art,0,0);
+  const pixels=mask.getImageData(0,0,1536,1024), p=pixels.data;
+  for(let i=0;i<p.length;i+=4){
+   p[i+3]=Math.min(p[i+3],(p[i]-p[i+2]-8)*4,(p[i]-65)*3);
   }
-  for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){
-   let x=i*96,y=j*96;
-   g.save();g.translate(x,y);
-   if((i+j)%2)g.rotate(Math.PI/2);
-   rect(-38,-39,76,78,'#12100c');rect(-36,-37,72,74,'#867142');rect(-34,-35,68,70,'#23211c');
-   if((i===0&&j===0)||(i===-1&&j===1)||(i===1&&j===-1)){
-    const coil=new Path2D();
-    for(let k=0;k<=44;k++){
-     const r=32-k*.62,a=k*Math.PI/4;
-     coil.lineTo(r*Math.cos(a),r*Math.sin(a));
-    }
-    line(coil,4.3,'#75401f');line(coil,2.6,'#ffcd79');via(0,0,4);
-   }else{
-    for(let k=-27;k<=27;k+=9){
-     rect(k,-27,5,54,'#090909');
-     rect(k,-25,3,50,'#c8c4b8');
-     for(let t=-20;t<=20;t+=10)rect(k,t,4,4,'#e6bb75');
-    }
-    for(let y of [-29,0,29]){rect(-30,y-2,60,4,'#cc894d');via(-28,y,3);via(28,y,3)}
-   }
-   g.restore();
-  }
-  for(let i=-5;i<=5;i++)for(let direction=0;direction<2;direction++){
-   const x=i*48,y=i*29,channel=i*48+(i%2?0:10);
-   if(i%2===0)continue;
-   let pts=[[x,-438],[x,-406],[y,-319],[y,-256],[channel,-242],[channel,242],[y,256],[y,319],[x,406],[x,438]];
-   if(direction)pts=pts.map(([x,y])=>[y,x]);
-   if((i+direction)%3===0)pts.reverse();
-   trace(pts,6,true);
-   for(const p of pts.slice(2,8))via(...p,5);
-  }
-  for(let i=-240;i<=240;i+=96)for(let j=-240;j<=240;j+=96)via(i,j,7);
+  mask.putImageData(pixels,0,0);
  }
- let ready=false;
  return (x,y,t)=>{
   if(!art.naturalWidth)return;
-  if(!ready){build();ready=true}
-  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#101010';ctx.fillRect(0,0,480,480);
-  ctx.translate(240,240);ctx.scale(1.45,1.45);ctx.translate(-x,-y);
-  ctx.drawImage(layer,0,0);ctx.transform(...project);ctx.lineCap='round';
-  ctx.globalCompositeOperation='lighter';
-  signals.forEach((path,i)=>{
-   ctx.lineDashOffset=-t*(.09+.012*(i%4))-i*83;
-   for(const [width,color,len] of [[15,'#ffae1440',48],[7,'#ffd055ba',36],[3,'#fffbee',27]]){
-    ctx.setLineDash([len,275-len]);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke(path);
-   }
-  });
-  ctx.globalCompositeOperation='source-over';ctx.setLineDash([]);
+  if(!mask)prepare();
+  const zoom=size/320, left=size/2-x*zoom, top=size/2-y*zoom;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle='#101010';ctx.fillRect(0,0,size,size);
+  ctx.setTransform(zoom,0,0,zoom,left,top);
+  ctx.drawImage(art,0,0);
+  ctx.fillStyle='rgba(0,12,19,.32)';ctx.fillRect(0,0,1536,1024);
+  ctx.drawImage(mask.canvas,0,0);
+  pulse.setTransform(1,0,0,1,0,0);
+  pulse.clearRect(0,0,size,size);
+  pulse.setTransform(zoom,0,0,zoom,left,top);
+  pulse.save();pulse.translate(280,100);pulse.lineCap='round';
+  for(let pass=0;pass<2;pass++){
+   pulse.lineWidth=pass?6:14;
+   pulse.strokeStyle=pass?'#c3faff':'#66e6ff65';
+   pulse.setLineDash(pass?[23,151]:[45,129]);
+   routes.forEach((path,i)=>{
+    pulse.lineDashOffset=-(t*.105+i*47)+(pass?0:11);
+    pulse.stroke(path);
+   });
+  }
+  pulse.restore();
+  pulse.globalCompositeOperation='destination-in';
+  pulse.drawImage(mask.canvas,0,0);
+  pulse.globalCompositeOperation='source-over';
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.drawImage(pulse.canvas,0,0);
  };
 }
