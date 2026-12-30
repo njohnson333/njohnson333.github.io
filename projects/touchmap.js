@@ -1,7 +1,7 @@
 const example=document.querySelector('.map-example');
 const stages=example.querySelectorAll('button');
 const stepCopy=[example.querySelector('p').textContent,
- 'The gripper places blocks in the highlighted cells. From the entrance at B1, the couch is two rows ahead and the desk is to the right.',
+ 'The detected sketch coordinates guide the gripper as it places the corresponding furniture pieces on the physical grid.',
  'The camera locates the blocks by color. The arm collects them, leaving the grid clear for another layout.'];
 stages.forEach((button,index)=>button.onclick=()=>{
  example.dataset.stage=index;
