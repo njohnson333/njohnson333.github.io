@@ -7,6 +7,45 @@ function makeCutaway(canvas,art){
   c.width=w;c.height=h;
   return c.getContext('2d');
  }
+ // Precisely registered contact pads for the four remaining bare wire feet.
+ // These contacts are a graphical layer shared by the homepage and the lens.
+ const pads=[{x:467,y:541,vx:475,vy:550},{x:487,y:565,vx:499,vy:568},{x:514,y:584,vx:525,vy:591},{x:543,y:604,vx:555,vy:608}];
+ let source,overlay;
+ function registerPads(){
+  if(source||!art.naturalWidth)return;
+  source=surface(1536,1024);source.drawImage(art,0,0);
+  const layer=surface(1536,1024);
+  for(const {x,y,vx,vy} of pads){
+   // Buried routes are represented by visible via landings; no invented circuit function.
+   layer.lineJoin='round';layer.lineCap='round';
+   layer.beginPath();layer.moveTo(x,y);layer.lineTo(vx-3,vy);layer.lineTo(vx,vy);
+   layer.strokeStyle='#9b6527';layer.lineWidth=3.6;layer.stroke();
+   layer.strokeStyle='#e7bd69';layer.lineWidth=1.7;layer.stroke();
+   layer.beginPath();layer.ellipse(vx,vy,2.8,2,0,0,Math.PI*2);layer.fillStyle='#d8a84d';layer.fill();
+   layer.beginPath();layer.ellipse(vx,vy,1.2,.85,0,0,Math.PI*2);layer.fillStyle='#553720';layer.fill();
+   const px=x-1,py=y+1;
+   const diamond=(dy)=>{layer.beginPath();layer.moveTo(px,py-8+dy);layer.lineTo(px+11,py+dy);layer.lineTo(px,py+8+dy);layer.lineTo(px-11,py+dy);layer.closePath()};
+   diamond(2);layer.fillStyle='#79511e';layer.fill();
+   diamond(0);const gold=layer.createLinearGradient(px-8,py-8,px+8,py+8);
+   gold.addColorStop(0,'#fff0bd');gold.addColorStop(.34,'#d79a36');gold.addColorStop(.65,'#fce4a4');gold.addColorStop(1,'#a86e27');layer.fillStyle=gold;layer.fill();
+   layer.strokeStyle='#e9c17b';layer.lineWidth=.8;layer.stroke();
+   // Reapply the original metallic bond foot over each new pad.
+   const sx=x-12,sy=y-11,w=24,h=22;
+   const foot=source.getImageData(sx,sy,w,h);
+   for(let i=0;i<foot.data.length;i+=4){
+    const r=foot.data[i],g=foot.data[i+1],b=foot.data[i+2];
+    foot.data[i+3]=Math.min(foot.data[i+3],Math.max(0,(r-b-20)*5),Math.max(0,(r-100)*4),Math.max(0,(g-65)*5));
+   }
+   const patch=surface(w,h);patch.putImageData(foot,0,0);layer.drawImage(patch.canvas,sx,sy);
+  }
+  source.drawImage(layer.canvas,0,0);
+  overlay=layer.canvas;
+  Object.assign(overlay.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none'});
+  overlay.setAttribute('aria-hidden','true');
+  art.insertAdjacentElement('afterend',overlay);
+ }
+ if(art.complete&&art.naturalWidth)registerPads();
+ else art.addEventListener('load',registerPads,{once:true});
  const pulse=surface(size,size), routes=[];
  // Coordinates relative to the die detail crop, origin (280,100).
  function route(d){routes.push(new Path2D(d))}
@@ -22,6 +61,7 @@ function makeCutaway(canvas,art){
  winding(310,410,108,79.5);
  winding(618,249,108,79);
  [
+  'M187 441L195 450 M207 465L219 468 M234 484L245 491 M263 504L275 508',
   'M307 324V284 M307 302H354L366 312V325',
   'M374 319L444 372V451L385 495V555L398 569H457V619',
   'M389 326L402 316V295 M402 315H416 M443 371H469V400H580',
@@ -47,7 +87,7 @@ function makeCutaway(canvas,art){
  function prepare(){
   // Extract metal once so light cannot cross dark gaps between turns.
   mask=surface(1536,1024);
-  mask.drawImage(art,0,0);
+  registerPads();mask.drawImage(source.canvas,0,0);
   const pixels=mask.getImageData(0,0,1536,1024), p=pixels.data;
   for(let i=0;i<p.length;i+=4){
    p[i+3]=Math.min(p[i+3],(p[i]-p[i+2]-8)*4,(p[i]-65)*3);
@@ -61,7 +101,7 @@ function makeCutaway(canvas,art){
   ctx.setTransform(1,0,0,1,0,0);
   ctx.fillStyle='#101010';ctx.fillRect(0,0,size,size);
   ctx.setTransform(zoom,0,0,zoom,left,top);
-  ctx.drawImage(art,0,0);
+  ctx.drawImage(source.canvas,0,0);
   ctx.fillStyle='rgba(0,12,19,.32)';ctx.fillRect(0,0,1536,1024);
   ctx.drawImage(mask.canvas,0,0);
   pulse.setTransform(1,0,0,1,0,0);
